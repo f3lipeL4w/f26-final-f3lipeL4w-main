@@ -9,16 +9,30 @@ public class Playlist1 : IPlaylist
 
    
 private bool Matches(Song first, Song second)
-{
+    {
     bool hasTitle = !string.IsNullOrWhiteSpace(second.Title);
     bool hasArtist = !string.IsNullOrWhiteSpace(second.Artist);
 
-    if (!hasTitle && !hasArtist)
+        if (!hasTitle && !hasArtist)
         return false;
 
     return (!hasTitle || first.Title == second.Title) &&
            (!hasArtist || first.Artist == second.Artist);
 }
+
+    private int FindSong(Song song)
+    {
+        if (song == null)
+            return -1;
+
+        for (int i = 0; i < songs.Count; i++)
+        {
+            if (Matches(songs[i], song))
+                return i;
+        }
+
+        return -1;
+    }
 
 
     public void AddSong(Song song)

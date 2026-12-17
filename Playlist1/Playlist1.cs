@@ -83,7 +83,9 @@ private bool Matches(Song first, Song second)
         songs.Insert(index - 1, moving);
 
         if (index == nextSongIndex - 1)
-            nextSongIndex--;
+            nextSongIndex--; // The most recently played song moved with the cursor.
+        else if (index == nextSongIndex)
+            nextSongIndex++; // The next song crossed to the played side of the cursor.
 
         return true;
     }

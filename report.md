@@ -1,66 +1,80 @@
-### Implementation
+# Playlist Final Project Report
 
-I implemented Playlist1 using a built-in C# List<Song>.
+## Project Goal
 
-The list stores songs in playlist order. I used an integer index to
-keep track of the next song that should play.
+This project implements the same playlist behavior with three different internal approaches. Each class implements the shared `IPlaylist` interface so the calling code can use the implementations without changing its behavior.
 
-The implementation supports all eight IPlaylist methods.
+## Playlist1: Array/List Implementation
 
-### Functional Testing
+`Playlist1` stores songs in a C# `List<Song>`. The list maintains the order in which songs appear and an integer index identifies the next song to play. Adding to the end is amortized O(1). Finding a song by title or artist is O(n). Removing or moving a song also requires a search and may shift list elements, so those operations are O(n). The list is straightforward to read and maintain and has good memory locality. Its main weakness is that insertions/removals near the beginning or middle require shifting later elements.
 
-I created NUnit tests to verify:
+## Playlist2: Linked-List Implementation
 
-- Adding songs
-- Removing matching songs
-- Playing songs in order
-- Resetting playback
-- Moving songs up and down
-- Displaying playlist length
-- Allowing duplicate songs
-- Handling empty playlists
-- Handling missing songs
-- Handling invalid movement operations
+`Playlist2` stores songs in a C# `LinkedList<Song>` and keeps a node reference to the next song to play. Once a node is found, removing or moving it and adding it before/after another known node are O(1). However, this interface searches by title and/or artist rather than providing a node, so finding the matching song is O(n). Appending is O(1). The linked list avoids shifting elements, but each node uses additional memory and traversal has poorer cache locality than a list. The implementation is more involved because playback is represented by a node rather than an integer index.
 
-### Edge Cases
+## Playlist3: Dictionary-Indexed Implementation
 
-I tested empty playlists, duplicate songs, missing songs,
-movement at the beginning and end of the playlist, and
-playback after the final song.
+`Playlist3` uses a `List<Song>` to preserve playlist order and dictionaries that index songs by title, artist, and the title/artist pair. The dictionaries narrow the matching candidates and preserve the first-match behavior for duplicates. The ordered list remains necessary for displaying the playlist and implementing move/playback behavior. Adding a song updates the list and three indexes. Removing a song looks up the matching index bucket, removes the first match, and updates the indexes. Moving a song changes its list position and rebuilds the indexes so their candidate order continues to match playlist order.
 
-### Assumptions
+This is a dictionary-based hybrid rather than a pure dictionary. Dictionary bucket lookup is expected O(1), but this implementation currently uses `List.IndexOf` to translate the selected candidate back to its position in the ordered list. Therefore complete remove/search operations are still O(n) in the worst case. Moving a song is O(n) because list elements shift and the indexes are rebuilt. The extra indexes consume additional memory and add maintenance complexity. This design demonstrates how a dictionary can support lookup while another structure preserves order, but the current interface and order requirements limit the performance gain.
 
-Songs are matched using their title and artist.
-Song length is not used to identify a song.
+## Shared Behavior and Functional Tests
 
-Duplicate songs are allowed. Playlist operations affect
-the first matching song.
+The three implementations use the same `IPlaylist` contract. A song matches a search when the supplied title and/or artist fields match exactly; an empty search does not match anything. Song length is not part of matching. Duplicate songs are allowed, and operations affect the first matching song in playlist order.
 
-### Challenges
+The parameterized NUnit tests run the same cases against `Playlist1`, `Playlist2`, and `Playlist3`. They cover adding, length, playback order, playback exhaustion, reset, removing existing and missing songs, partial title/artist matching, duplicate handling, movement boundaries, moving the next song, removal before the next song, and null input to `AddSong`.
 
-One challenge was maintaining the playback position when
-songs are removed or moved. I used a playback index to
-track the next song and adjusted it when the playlist changes.
----
+Run the functional and performance tests from the repository root with:
 
-## Week 12: Linked-List Implementation and Performance Comparison
+```bash
+dotnet test final-project-performance.sln
+```
 
-### Playlist2 Implementation
+The performance test is included in the test project and prints average elapsed microseconds for the same operations and playlist sizes across all three implementations. Because `IPlaylist` does not expose a standalone search method, the `RemoveSong` benchmark measures lookup plus removal; `MoveSongUp` and `MoveSongDown` also include the lookup needed to find their target.
 
-For Week 12, I added `Playlist2` using C#'s built-in `LinkedList<Song>` instead of a `List<Song>`. The linked list stores songs in playlist order. I use a linked-list node to keep track of the next song to play. The implementation supports all methods in `IPlaylist`, including adding, removing, playing, resetting, moving songs, displaying the playlist, and reporting its length.
+## Performance Comparison
 
-Song matching follows the same rules as `Playlist1`: a song is matched by its title and artist, and a search can use either or both fields. When duplicate songs match, remove and move operations affect the first matching song in playlist order. Duplicate songs are allowed.
+The benchmark uses playlist sizes of 1,000, 10,000, and 50,000 songs. It performs the same operation on each implementation, excludes playlist construction from the timed interval, performs a warm-up, and averages 20 timed repetitions. Remove targets the last matching song; move-up targets the last song; move-down targets the first song. These positions make the search and movement costs visible. Results depend on the machine and runtime, so timing values must be collected by running the benchmark in the submission environment rather than invented or copied from another computer.
 
-### Functional Testing
+| Playlist size | Operation | Playlist1 List (µs) | Playlist2 LinkedList (µs) | Playlist3 Dictionary-indexed (µs) |
+|---:|---|---:|---:|---:|
+| 1,000 | AddSong (end) | Run benchmark | Run benchmark | Run benchmark |
+| 1,000 | RemoveSong (last match) | Run benchmark | Run benchmark | Run benchmark |
+| 1,000 | MoveSongUp (last song) | Run benchmark | Run benchmark | Run benchmark |
+| 1,000 | MoveSongDown (first song) | Run benchmark | Run benchmark | Run benchmark |
+| 1,000 | PlayNext | Run benchmark | Run benchmark | Run benchmark |
+| 10,000 | AddSong (end) | Run benchmark | Run benchmark | Run benchmark |
+| 10,000 | RemoveSong (last match) | Run benchmark | Run benchmark | Run benchmark |
+| 10,000 | MoveSongUp (last song) | Run benchmark | Run benchmark | Run benchmark |
+| 10,000 | MoveSongDown (first song) | Run benchmark | Run benchmark | Run benchmark |
+| 10,000 | PlayNext | Run benchmark | Run benchmark | Run benchmark |
+| 50,000 | AddSong (end) | Run benchmark | Run benchmark | Run benchmark |
+| 50,000 | RemoveSong (last match) | Run benchmark | Run benchmark | Run benchmark |
+| 50,000 | MoveSongUp (last song) | Run benchmark | Run benchmark | Run benchmark |
+| 50,000 | MoveSongDown (first song) | Run benchmark | Run benchmark | Run benchmark |
+| 50,000 | PlayNext | Run benchmark | Run benchmark | Run benchmark |
 
-I updated the NUnit functional tests so the same test cases run against both `Playlist1` and `Playlist2`. The tests cover normal operations and the required edge cases, including an empty playlist, resetting an empty playlist, removing and moving songs that are not found, moving the first or last song beyond the playlist boundaries, playback after the final song, adding a song after playback is exhausted, and duplicate songs.
+### Expected Big-O Summary
 
-### Performance Testing
+| Operation | Playlist1: List | Playlist2: LinkedList | Playlist3: Dictionary-indexed |
+|---|---:|---:|---:|
+| Add at end | Amortized O(1) | O(1) | O(1) expected index update plus list append |
+| Find matching song | O(n) | O(n) | O(1) bucket lookup, but O(n) to find its ordered-list position |
+| Remove matching song | O(n) | O(n) search + O(1) unlink | O(n) overall due to ordered-list position lookup/shifting |
+| Move matching song | O(n) | O(n) search + O(1) relink (plus traversal for playback position) | O(n) list movement and index rebuild |
+| Play next | O(1) | O(1) | O(1) |
+| Reset | O(1) | O(1) | O(1) |
 
-I added a comparison that runs the same `AddSong`, `RemoveSong`, and `MoveSongUp` operations against both implementations. The tests use playlist sizes of 1,000, 10,000, and 50,000 songs. Remove and move operations target the last song so both implementations must search through most of the playlist. Each operation is repeated and the average elapsed time is printed in microseconds.
+### Trade-offs Observed
 
-The performance test results need to be collected on the computer running the tests. I have not entered timing values here because measurements vary by computer and execution environment. After running the performance test, I will use its output to describe which implementation was faster for each operation and whether the results matched the expected trade-offs.
+The list is the simplest implementation and provides efficient sequential access, display, and playback. The linked list makes the physical move/removal of a known node inexpensive, but this application usually has to search for a song first. The dictionary-indexed version makes candidate lookup more targeted, but maintaining a separate ordered playlist means it still has linear work for some operations and uses more memory. A data structure's theoretical advantage only helps when the application's access pattern can use it directly.
 
-### Initial Expectations
+## Final Recommendation
 
-Adding to the end of a linked list should be efficient because `LinkedList<T>` maintains its last node. However, finding a song by title and artist still requires searching from the beginning, so remove and move operations include an O(n) search. A `List<Song>` also adds at the end efficiently in typical cases and has better cache locality, while removing or moving an item requires shifting elements. The measured results will help show how these trade-offs affect this playlist.
+For this playlist feature, I would choose `Playlist1` using `List<Song>` unless real performance measurements show that the application has a substantially different workload. A playlist is fundamentally ordered, users frequently view and play songs sequentially, and the list implementation is the easiest to understand and maintain. Its O(n) search and movement costs are acceptable for typical personal playlists, and its contiguous storage is efficient for iteration.
+
+I would reconsider this choice if production profiling showed very large playlists with frequent arbitrary insertions/removals, or if the product required frequent lookup by a stable song ID. In that case, a dictionary keyed by a unique song ID could provide direct lookup while a separate ordered structure preserves playlist order. The current title/artist matching rules permit partial searches and duplicates, so a dictionary cannot eliminate all searching without changing the interface or adding a stable unique identifier.
+
+## Peer Review
+
+I do not recall having a peer review besides in the comment section, i made a few changes based in the feedback i received.

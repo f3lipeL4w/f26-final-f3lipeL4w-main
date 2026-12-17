@@ -1,5 +1,6 @@
-using NUnit.Framework;
+using System;
 using System.Diagnostics;
+using NUnit.Framework;
 
 [TestFixture]
 public class PerformanceTests
@@ -7,15 +8,12 @@ public class PerformanceTests
     private const int Repetitions = 20;
     private static readonly int[] PlaylistSizes = { 1000, 10000, 50000 };
 
-    private static Song CreateSong(int number)
+    private static Song CreateSong(int number) => new()
     {
-        return new Song
-        {
-            Title = $"Song {number}",
-            Artist = "Test Artist",
-            Length = 180
-        };
-    }
+        Title = $"Song {number}",
+        Artist = "Test Artist",
+        Length = 180
+    };
 
     private static IPlaylist CreatePlaylist<TPlaylist>(int size)
         where TPlaylist : IPlaylist, new()
@@ -26,58 +24,65 @@ public class PerformanceTests
         return playlist;
     }
 
-    private static double AverageMicroseconds(
-        Func<IPlaylist> createPlaylist,
-        Action<IPlaylist> operation)
+    private static double AverageMicroseconds(Func<IPlaylist> createPlaylist, Action<IPlaylist> operation)
     {
-        // Build the playlist before starting the timer so setup time is excluded.
-        operation(createPlaylist()); // Warm-up.
-
+        operation(createPlaylist()); // Warm-up; setup is outside the timed region.
         long totalTicks = 0;
         for (int i = 0; i < Repetitions; i++)
         {
             IPlaylist playlist = createPlaylist();
-            var stopwatch = Stopwatch.StartNew();
+            Stopwatch stopwatch = Stopwatch.StartNew();
             operation(playlist);
             stopwatch.Stop();
             totalTicks += stopwatch.ElapsedTicks;
         }
-
         return totalTicks * 1_000_000.0 / Stopwatch.Frequency / Repetitions;
     }
 
-    [Test]
-    public void ComparePlaylist1AndPlaylist2Performance()
+    private static void PrintRow<TPlaylist>(int size, Action<IPlaylist> operation)
+        where TPlaylist : IPlaylist, new()
     {
-        Console.WriteLine("Average operation time in microseconds (lower is faster)");
-        Console.WriteLine("Size | Operation | Playlist1 List | Playlist2 LinkedList");
+        double elapsed = AverageMicroseconds(() => CreatePlaylist<TPlaylist>(size), operation);
+        Console.Write($" | {elapsed,12:F2}");
+    }
+
+    [Test]
+    public void CompareAllPlaylistImplementations()
+    {
+        Console.WriteLine("Average time per operation in microseconds (lower is faster)");
+        Console.WriteLine("Size | Operation                 | Playlist1 List | Playlist2 LinkedList | Playlist3 Dictionary-indexed");
 
         foreach (int size in PlaylistSizes)
         {
-            double listAdd = AverageMicroseconds(
-                () => CreatePlaylist<Playlist1>(size),
-                playlist => playlist.AddSong(CreateSong(size)));
-            double linkedAdd = AverageMicroseconds(
-                () => CreatePlaylist<Playlist2>(size),
-                playlist => playlist.AddSong(CreateSong(size)));
+            Console.Write($"{size,5} | AddSong (end)              ");
+            PrintRow<Playlist1>(size, p => p.AddSong(CreateSong(size)));
+            PrintRow<Playlist2>(size, p => p.AddSong(CreateSong(size)));
+            PrintRow<Playlist3>(size, p => p.AddSong(CreateSong(size)));
+            Console.WriteLine();
 
-            double listRemove = AverageMicroseconds(
-                () => CreatePlaylist<Playlist1>(size),
-                playlist => playlist.RemoveSong(CreateSong(size - 1)));
-            double linkedRemove = AverageMicroseconds(
-                () => CreatePlaylist<Playlist2>(size),
-                playlist => playlist.RemoveSong(CreateSong(size - 1)));
+            Console.Write($"{size,5} | RemoveSong (last match)   ");
+            PrintRow<Playlist1>(size, p => p.RemoveSong(CreateSong(size - 1)));
+            PrintRow<Playlist2>(size, p => p.RemoveSong(CreateSong(size - 1)));
+            PrintRow<Playlist3>(size, p => p.RemoveSong(CreateSong(size - 1)));
+            Console.WriteLine();
 
-            double listMoveUp = AverageMicroseconds(
-                () => CreatePlaylist<Playlist1>(size),
-                playlist => playlist.MoveSongUp(CreateSong(size - 1)));
-            double linkedMoveUp = AverageMicroseconds(
-                () => CreatePlaylist<Playlist2>(size),
-                playlist => playlist.MoveSongUp(CreateSong(size - 1)));
+            Console.Write($"{size,5} | MoveSongUp (last song)    ");
+            PrintRow<Playlist1>(size, p => p.MoveSongUp(CreateSong(size - 1)));
+            PrintRow<Playlist2>(size, p => p.MoveSongUp(CreateSong(size - 1)));
+            PrintRow<Playlist3>(size, p => p.MoveSongUp(CreateSong(size - 1)));
+            Console.WriteLine();
 
-            Console.WriteLine($"{size} | AddSong | {listAdd:F2} | {linkedAdd:F2}");
-            Console.WriteLine($"{size} | RemoveSong (last song) | {listRemove:F2} | {linkedRemove:F2}");
-            Console.WriteLine($"{size} | MoveSongUp (last song) | {listMoveUp:F2} | {linkedMoveUp:F2}");
+            Console.Write($"{size,5} | MoveSongDown (first song) ");
+            PrintRow<Playlist1>(size, p => p.MoveSongDown(CreateSong(0)));
+            PrintRow<Playlist2>(size, p => p.MoveSongDown(CreateSong(0)));
+            PrintRow<Playlist3>(size, p => p.MoveSongDown(CreateSong(0)));
+            Console.WriteLine();
+
+            Console.Write($"{size,5} | PlayNext                 ");
+            PrintRow<Playlist1>(size, p => p.PlayNext());
+            PrintRow<Playlist2>(size, p => p.PlayNext());
+            PrintRow<Playlist3>(size, p => p.PlayNext());
+            Console.WriteLine();
         }
     }
 }

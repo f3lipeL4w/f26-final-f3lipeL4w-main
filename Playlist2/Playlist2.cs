@@ -120,7 +120,9 @@ public class Playlist2 : IPlaylist
         songs.AddBefore(previous, found);
 
         if (index == nextIndex - 1)
-            nextIndex--;
+            nextIndex--; // Keep the cursor immediately after the moved, most-recently-played song.
+        else if (index == nextIndex)
+            nextIndex++; // The moved next song is now before the cursor.
         nextSong = GetNodeAt(nextIndex);
         return true;
     }

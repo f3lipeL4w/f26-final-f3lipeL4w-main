@@ -38,21 +38,21 @@ The benchmark uses playlist sizes of 1,000, 10,000, and 50,000 songs. It perform
 
 | Playlist size | Operation | Playlist1 List (µs) | Playlist2 LinkedList (µs) | Playlist3 Dictionary-indexed (µs) |
 |---:|---|---:|---:|---:|
-| 1,000 | AddSong (end) | Run benchmark | Run benchmark | Run benchmark |
-| 1,000 | RemoveSong (last match) | Run benchmark | Run benchmark | Run benchmark |
-| 1,000 | MoveSongUp (last song) | Run benchmark | Run benchmark | Run benchmark |
-| 1,000 | MoveSongDown (first song) | Run benchmark | Run benchmark | Run benchmark |
-| 1,000 | PlayNext | Run benchmark | Run benchmark | Run benchmark |
-| 10,000 | AddSong (end) | Run benchmark | Run benchmark | Run benchmark |
-| 10,000 | RemoveSong (last match) | Run benchmark | Run benchmark | Run benchmark |
-| 10,000 | MoveSongUp (last song) | Run benchmark | Run benchmark | Run benchmark |
-| 10,000 | MoveSongDown (first song) | Run benchmark | Run benchmark | Run benchmark |
-| 10,000 | PlayNext | Run benchmark | Run benchmark | Run benchmark |
-| 50,000 | AddSong (end) | Run benchmark | Run benchmark | Run benchmark |
-| 50,000 | RemoveSong (last match) | Run benchmark | Run benchmark | Run benchmark |
-| 50,000 | MoveSongUp (last song) | Run benchmark | Run benchmark | Run benchmark |
-| 50,000 | MoveSongDown (first song) | Run benchmark | Run benchmark | Run benchmark |
-| 50,000 | PlayNext | Run benchmark | Run benchmark | Run benchmark |
+ 1000 | AddSong (end)               |         0.26 |         0.26 |         0.55
+       1000 | RemoveSong (last match)    |        43.73 |        32.95 |         9.05
+       1000 | MoveSongUp (last song)     |        32.58 |        36.46 |       309.36
+       1000 | MoveSongDown (first song)  |         0.93 |         1.22 |       330.09
+       1000 | PlayNext                  |         0.36 |         0.34 |         0.89
+      10000 | AddSong (end)               |         0.37 |         0.48 |         1.58
+      10000 | RemoveSong (last match)    |       209.88 |       187.72 |       111.60
+      10000 | MoveSongUp (last song)     |       218.12 |       239.57 |      8118.48
+      10000 | MoveSongDown (first song)  |         4.83 |         2.82 |      8611.02
+      10000 | PlayNext                  |         0.32 |         0.91 |         1.23
+      50000 | AddSong (end)               |         1.12 |         1.25 |         1.54
+      50000 | RemoveSong (last match)    |       861.35 |       835.30 |       402.01
+      50000 | MoveSongUp (last song)     |       813.86 |       960.02 |     38204.28
+      50000 | MoveSongDown (first song)  |        22.48 |         5.53 |     34890.29
+      50000 | PlayNext                  |         1.21 |         1.45 |         1.52
 
 ### Expected Big-O Summary
 
